@@ -1,0 +1,83 @@
+{
+  "name": "dup-photo-finder",
+  "version": "1.0.0",
+  "description": "Desktop app for scanning and safely removing exact and visually similar duplicate photos on Windows and macOS",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "author": "DupPhoto Cleaner",
+  "scripts": {
+    "start": "electron .",
+    "start:web": "node src/server.js --open",
+    "test": "node --test tests/*.test.js",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:all": "electron-builder -mw"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "electron": "^41.2.1",
+    "electron-builder": "^26.8.1"
+  },
+  "build": {
+    "appId": "com.dupphoto.cleaner",
+    "productName": "DupPhoto Cleaner",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "public/**/*",
+      "build/**/*",
+      "package.json",
+      "!tests/**/*"
+    ],
+    "asarUnpack": [
+      "**/node_modules/sharp/**/*",
+      "**/node_modules/@img/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DupPhoto Cleaner"
+    },
+    "mac": {
+      "category": "public.app-category.photography",
+      "icon": "build/icon.png",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    }
+  }
+}

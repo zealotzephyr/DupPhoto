@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DupPhoto Cleaner — สแกนและลบรูปซ้ำ</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🖼️</div>
+        <div>
+          <h1>DupPhoto Cleaner</h1>
+          <p class="subtitle">สแกนหารูปซ้ำ 100% และภาพที่คล้ายกัน พร้อมย้ายลงถังขยะ Recycle Bin อย่างปลอดภัย</p>
+        </div>
+      </div>
+      <div class="topbar-badge">
+        <span class="dot-safe"></span>
+        ทำงานในเครื่อง 100% • ไม่อัปโหลดรูปออกนอกเครื่อง
+      </div>
+    </header>
+
+    <!-- Control & Folder Selection Panel -->
+    <section class="panel setup-panel">
+      <div class="panel-header">
+        <h2>1. เลือกโฟลเดอร์ที่ต้องการสแกน</h2>
+        <div id="quickFolders" class="quick-folders"></div>
+      </div>
+
+      <div class="folder-input-row">
+        <input
+          id="manualFolderInput"
+          type="text"
+          class="text-input"
+          placeholder="วางพาธโฟลเดอร์ เช่น C:\Users\Name\Pictures หรือกดปุ่มเลือกโฟลเดอร์..."
+        />
+        <button id="addManualFolderBtn" class="btn btn-secondary" type="button">+ เพิ่มพาธ</button>
+        <button id="pickFolderBtn" class="btn btn-accent" type="button">📁 เลือกโฟลเดอร์...</button>
+      </div>
+
+      <div id="selectedFoldersList" class="selected-folders" aria-live="polite"></div>
+
+      <div class="scan-options-grid">
+        <div class="option-card">
+          <span class="option-label">โหมดการตรวจจับภาพซ้ำ</span>
+          <div class="radio-group">
+            <label class="radio-pill">
+              <input type="radio" name="scanMode" value="both" checked />
+              <span>ซ้ำเป๊ะ 100% + ภาพคล้ายกัน (แนะนำ)</span>
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="scanMode" value="exact" />
+              <span>เฉพาะซ้ำเป๊ะ 100%</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="option-card" id="thresholdCard">
+          <div class="threshold-header">
+            <span class="option-label">ระดับความไวในการจับภาพคล้ายกัน</span>
+            <span id="thresholdLabel" class="threshold-badge">สมดุล (ค่า 6)</span>
+          </div>
+          <input
+            id="thresholdRange"
+            type="range"
+            min="2"
+            max="12"
+            step="1"
+            value="6"
+          />
+          <div class="range-hints">
+            <span>เข้มงวดมาก (เกือบเหมือนเป๊ะ)</span>
+            <span>สมดุล (ภาพย่อ/LINE/FB)</span>
+            <span>ยืดหยุ่น (ภาพคล้าย/มุมใกล้เคียง)</span>
+          </div>
+        </div>
+
+        <div class="option-card option-actions">
+          <label class="checkbox-inline">
+            <input id="includeHiddenCheck" type="checkbox" />
+            <span>รวมโฟลเดอร์/ไฟล์ที่ซ่อนอยู่</span>
+          </label>
+          <div class="scan-buttons">
+            <button id="startScanBtn" class="btn btn-primary btn-lg" type="button">🔍 เริ่มสแกนรูปภาพ</button>
+            <button id="cancelScanBtn" class="btn btn-danger hidden" type="button">⏹ ยกเลิก</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div id="progressBox" class="progress-box hidden">
+        <div class="progress-top">
+          <span id="progressMessage">กำลังสแกน...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div id="progressCurrentFile" class="progress-file"></div>
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="resultsSection" class="results-section hidden">
+      <div class="summary-grid" id="summaryGrid"></div>
+
+      <div class="panel toolbar-panel">
+        <div class="toolbar-row">
+          <div class="filter-tabs" id="filterTabs">
+            <button class="tab-btn active" data-filter="all" type="button">ทั้งหมด</button>
+            <button class="tab-btn" data-filter="exact" type="button">ซ้ำเป๊ะ 100%</button>
+            <button class="tab-btn" data-filter="similar" type="button">ภาพคล้ายกัน</button>
+          </div>
+
+          <div class="toolbar-controls">
+            <input
+              id="searchInput"
+              type="text"
+              class="text-input search-input"
+              placeholder="ค้นหาชื่อไฟล์ หรือโฟลเดอร์..."
+            />
+            <select id="sortSelect" class="select-input">
+              <option value="reclaimable">เรียง: ประหยัดพื้นที่มากสุด</option>
+              <option value="count">เรียง: จำนวนรูปซ้ำมากสุด</option>
+              <option value="similarity">เรียง: ความคล้ายกันมากสุด</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="smart-select-row">
+          <span class="smart-label">✨ เลือกอัตโนมัติ:</span>
+          <button id="autoBestBtn" class="btn btn-sm btn-accent" type="button">
+            เก็บภาพชัดสุด / ใหญ่สุด (แนะนำ)
+          </button>
+          <button id="autoOldestBtn" class="btn btn-sm btn-secondary" type="button">
+            เก็บไฟล์ที่เก่าที่สุด (Original)
+          </button>
+          <button id="autoCleanNameBtn" class="btn btn-sm btn-secondary" type="button">
+            เก็บชื่อไฟล์ต้นฉบับ (ไม่ลงท้าย copy/(1))
+          </button>
+          <button id="clearSelectionBtn" class="btn btn-sm btn-ghost" type="button">
+            ล้างการเลือกทั้งหมด
+          </button>
+        </div>
+      </div>
+
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">🎉</div>
+        <h3>ไม่พบภาพซ้ำที่ตรงตามเงื่อนไข</h3>
+        <p>ภาพของคุณถูกจัดระเบียบเรียบร้อยแล้ว หรือลองเปลี่ยนตัวกรอง / เพิ่มระดับความคล้ายกัน</p>
+      </div>
+
+      <div id="groupsContainer" class="groups-container"></div>
+
+      <div id="loadMoreWrap" class="load-more-wrap hidden">
+        <button id="loadMoreBtn" class="btn btn-secondary" type="button">แสดงกลุ่มเพิ่มเติม</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Sticky Action Bar -->
+  <div id="stickyBar" class="sticky-bar hidden">
+    <div class="sticky-inner">
+      <div class="sticky-info">
+        <strong id="selectedCountText">เลือกไว้ 0 ไฟล์</strong>
+        <span id="selectedSizeText" class="sticky-size">(ประหยัดพื้นที่ 0 B)</span>
+        <span id="allSelectedWarning" class="warning-pill hidden">
+          ⚠️ มีบางกลุ่มที่ถูกเลือกครบทุกไฟล์!
+        </span>
+      </div>
+      <div class="sticky-actions">
+        <button id="stickyClearBtn" class="btn btn-ghost" type="button">ยกเลิกที่เลือก</button>
+        <button id="trashSelectedBtn" class="btn btn-danger" type="button">
+          🗑️ ย้ายไปถังขยะ (Recycle Bin)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Comparison Modal -->
+  <div id="compareModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="compareModal"></div>
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div>
+          <h3 id="compareTitle">เปรียบเทียบภาพในกลุ่ม</h3>
+          <p id="compareSubtitle" class="modal-subtitle"></p>
+        </div>
+        <div class="modal-header-actions">
+          <button id="toggleZoomBtn" class="btn btn-sm btn-secondary" type="button">🔍 ซูม 100%</button>
+          <button class="btn btn-sm btn-ghost" data-close="compareModal" type="button">✕ ปิด</button>
+        </div>
+      </div>
+      <div id="compareGrid" class="compare-grid"></div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="confirmModal"></div>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <h3>ยืนยันการย้ายไฟล์ไปถังขยะ</h3>
+        <button class="btn btn-sm btn-ghost" data-close="confirmModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage"></p>
+        <div id="confirmDangerAlert" class="alert-warning hidden">
+          ⚠️ <strong>คำเตือน:</strong> มีบางกลุ่มที่คุณเลือกครบทุกไฟล์ (จะไม่เหลือภาพต้นฉบับในกลุ่มนั้น) กรุณาตรวจสอบอีกครั้งก่อนกดยืนยัน
+        </div>
+        <div class="safe-note">
+          ♻️ ไฟล์จะถูกย้ายไปยัง <strong>Windows Recycle Bin</strong> เท่านั้น คุณสามารถกู้คืนได้ทุกเมื่อหากเปลี่ยนใจ
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="confirmModal" type="button">ยกเลิก</button>
+        <button id="confirmTrashBtn" class="btn btn-danger" type="button">ยืนยันย้ายไปถังขยะ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
